@@ -1,0 +1,65 @@
+<!-- templates/result.html -->
+
+<section id="results" aria-labelledby="result-title" hidden>
+  <section class="panel overview" aria-labelledby="result-title">
+    <div class="row-head">
+      <h2 id="result-title">Lumbar Disc Detected</h2>
+      <span id="disc-count" class="chip"></span>
+    </div>
+
+    <p id="summary" class="status"></p>
+
+    <ul id="flagged-list"
+        aria-label="Disc levels flagged by the model"
+        style="display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0;"
+        hidden>
+    </ul>
+
+    <div class="scan-grid">
+      <figure>
+        <img id="annotated-mri" alt="Full MRI with detected disc boxes">
+        <figcaption>Full MRI · Pink boxes mark flagged discs</figcaption>
+      </figure>
+
+      <figure id="lumbar-figure" hidden>
+        <img id="lumbar-crop" alt="Detected lumbar region">
+        <figcaption>Detected lumbar region</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="disc-results-title">
+    <h2 id="disc-results-title" class="section-title">Disc Results</h2>
+    <div id="disc-grid" class="disc-grid"></div>
+  </section>
+</section>
+
+<template id="disc-template">
+  <article class="panel disc-card">
+    <div class="row-head">
+      <h3></h3>
+      <span class="chip badge"></span>
+    </div>
+
+    <p class="score status"></p>
+
+    <div class="disc-images">
+      <figure>
+        <img class="crop" alt="Original disc crop">
+        <figcaption>Original disc crop</figcaption>
+      </figure>
+
+      <figure class="cam-figure" hidden>
+        <img class="cam-image" alt="Combined Hybrid Grad-CAM for this disc">
+        <figcaption>Combined Grad-CAM</figcaption>
+      </figure>
+    </div>
+
+    <button class="primary cam-button" type="button" aria-expanded="false">
+      Generate Grad-CAM
+    </button>
+
+    <p class="status cam-status" role="status" hidden></p>
+  </article>
+</template>
+

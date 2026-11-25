@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Lumbar Disc Herniation Detection</title>
+
+
+  <style>
+    :root {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #f2f6ff;
+      background: #080e20;
+      --muted: #bdcce4;
+      --border: #abcaff35;
+      --mint: #8ff4e2;
+      --button: linear-gradient(105deg, #a0bcff, #69ead3);
+    }
+
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      background:
+        radial-gradient(ellipse at 88% 0%, #188a9866, transparent 36rem),
+        radial-gradient(ellipse at 0% 28%, #7348c166, transparent 44rem),
+        linear-gradient(145deg, #090f23, #152747 58%, #0b2936);
+    }
+
+
+    main { width: min(1160px, calc(100% - 32px)); margin: auto; }
+    header { padding: clamp(34px, 7vw, 76px) 0 26px; }
+    h1, h2, h3, p, figure { margin: 0; }
+
+
+    h1 {
+      max-width: 19ch;
+      font-size: clamp(2.2rem, 6vw, 4.5rem);
+      line-height: 1.04;
+      letter-spacing: -.05em;
+    }
+
+
+    h1 span { color: var(--mint); }
+    p { color: var(--muted); line-height: 1.55; }
+    header p { margin-top: 12px; }
+
+
+    .panel {
+      min-width: 0;
+      padding: clamp(16px, 3vw, 26px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(145deg, #213552ed, #101b32fa);
+      box-shadow: 0 18px 44px #0004;
+    }
+
+
+    .upload-panel { margin-bottom: 24px; }
+
+
+    .upload-panel.has-preview {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: 24px;
+    }
+
+
+    button { font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible { outline: 3px solid var(--mint); outline-offset: 4px; }
+
+
+    .drop {
+      display: grid;
+      place-content: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 120px;
+      margin-top: 14px;
+      padding: 18px;
+      border: 1px dashed #82bbc8;
+      border-radius: 15px;
+      color: #e9f9ff;
+      background: #0c182e;
+      text-align: center;
+    }
+
+
+    .drop:hover, .drop.dragging { background: #184052; }
+
+
+    .primary {
+      width: 100%;
+      padding: 12px 16px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 12px;
+      color: #071d2b;
+      background: var(--button);
+    }
+
+
+    small, figcaption { color: var(--muted); font-size: .85rem; }
+    small { font-weight: 400; }
+    figure { min-width: 0; }
+
+
+    figure img {
+      display: block;
+      width: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #080e1e;
+    }
+
+
+    #preview img { max-height: 270px; }
+    figcaption { margin-top: 8px; overflow-wrap: anywhere; }
+
+
+    .status { margin-top: 10px; }
+    .error { color: #ffb5c6; }
+
+
+    .overview { margin-bottom: 22px; }
+    .section-title { margin: 0 0 12px; }
+
+
+    .row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #bcfff0;
+      background: #174943;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+
+    .chip.flagged { color: #ffd7e0; background: #6d3047; }
+    .disc-card.is-flagged { border-color: #ff8da75e; }
+
+
+    .scan-grid, .disc-images {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+
+    .scan-grid img { height: clamp(220px, 38vw, 370px); }
+    .disc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start;
+      gap: 16px;
+    }
+
+
+    .disc-images { grid-template-columns: 1fr; }
+    .disc-card.showing-cam .disc-images {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .disc-images img { height: 150px; }
+
+
+    .disc-card.showing-cam .disc-images img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+    }
+
+
+    footer {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 2;
+      padding: 13px 16px calc(13px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      background: #0c172df5;
+      color: #d9e8fc;
+      text-align: center;
+      font-size: .86rem;
+    }
+
+
+    @media (max-width: 850px) {
+      .disc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+
+    @media (max-width: 580px) {
+      .upload-panel.has-preview, .scan-grid, .disc-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Lumbar Disc Herniation <span>Detection</span></h1>
+      <p>Upload a full lumbar MRI image to view disc-level model results.</p>
+    </header>
+
+
+    <section id="upload-panel" class="panel upload-panel">
+      <form id="upload-form">
+        <h2>Upload MRI Image</h2>
+        <input id="file" type="file"
+               accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+
+
+        <button id="drop" class="drop" type="button">
+          <span id="picker-label">Choose an image or drop it here</span>
+          <small>JPEG or PNG · Up to 20 MB</small>
+        </button>
+
+
+        <button id="analyze" class="primary" type="submit" disabled>
+          Analyze MRI
+        </button>
+        <p id="upload-status" class="status" role="status" hidden></p>
+      </form>
+
+
+      <figure id="preview" hidden>
+        <img id="preview-image" alt="Uploaded full MRI">
+        <figcaption id="filename"></figcaption>
+      </figure>
+    </section>
+
+
+    {% include "result.html" %}
+  </main>
+
+
+  <footer>Lumbar Disc Herniation · Developed by Hafiza Shadaf Rimi</footer>
+
+
+  <script>
+    const get = (id) => document.getElementById(id);
+    const picker = get("file");
+    const drop = get("drop");
+    const analyze = get("analyze");
+    const results = get("results");
+    const grid = get("disc-grid");
+    const uploadStatus = get("upload-status");
+
+
+    let selectedFile = null;
+    let previewUrl = null;
+    let selecting = false;
+    let analyzing = false;
+    let activeCam = false;
+
+
+    function setStatus(element, text, isError = false) {
+      element.textContent = text;
+      element.classList.toggle("error", isError);
+      element.hidden = !text;
+    }
+
+
+    function updateControls() {
+      const busy = selecting || analyzing || activeCam;
+      analyze.disabled = busy || !selectedFile;
+      drop.disabled = busy;
+      grid.querySelectorAll(".cam-button").forEach((button) => {
+        button.disabled = busy;
+      });
+    }
+
+
+    async function selectImage(file) {
+      if (!file || selecting || analyzing || activeCam) return;
+
+
+      selecting = true;
+      updateControls();
+      setStatus(uploadStatus, "");
+      let candidateUrl = null;
+
+
+      try {
+        if (!/\.(jpe?g|png)$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
+          throw new Error("Choose a JPEG or PNG image up to 20 MB.");
+        }
+
+
+        candidateUrl = URL.createObjectURL(file);
+        const image = new Image();
+        image.src = candidateUrl;
+        try {
+          await image.decode();
+        } catch {
+          throw new Error("This image could not be opened.");
+        }
+
+
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = candidateUrl;
+        candidateUrl = null;
+        selectedFile = file;
+
+
+        get("preview-image").src = previewUrl;
+        get("filename").textContent = file.name;
+        get("preview").hidden = false;
+        get("upload-panel").classList.add("has-preview");
+        get("picker-label").textContent = "Change Image";
+        results.hidden = true;
+        grid.replaceChildren();
+      } catch (error) {
+        setStatus(uploadStatus, error.message, true);
+      } finally {
+        if (candidateUrl) URL.revokeObjectURL(candidateUrl);
+        selecting = false;
+        updateControls();
+      }
+    }
+
+
+    async function postImage(url, file, filename) {
+      const form = new FormData();
+      form.append("file", file, filename);
+      const response = await fetch(url, { method: "POST", body: form });
+      const data = await response.json().catch(() => null);
+
+
+      if (!response.ok || !data) {
+        throw new Error(data?.error || `Request failed (${response.status}).`);
+      }
+      return data;
+    }
+
+
+    function renderDisc(disc) {
+      const card = get("disc-template").content.firstElementChild.cloneNode(true);
+      card.querySelector("h3").textContent = disc.level;
+      card.classList.toggle("is-flagged", disc.is_positive);
+
+
+      const badge = card.querySelector(".badge");
+      badge.textContent = disc.is_positive ? "Flagged by model" : "Not flagged";
+      badge.classList.toggle("flagged", disc.is_positive);
+
+
+      card.querySelector(".score").textContent =
+        `Model Yes score ${(disc.yes_score * 100).toFixed(2)}%`;
+      const cropImage = card.querySelector(".crop");
+      cropImage.src = disc.crop_src;
+      const cropCaption = cropImage.closest("figure")?.querySelector("figcaption");
+      const originalCaption = cropCaption?.textContent || "Original disc crop";
+      let modelInputSrc;
+
+
+      const button = card.querySelector(".cam-button");
+      const status = card.querySelector(".cam-status");
+      const figure = card.querySelector(".cam-figure");
+      const heatmap = card.querySelector(".cam-image");
+      const camCaption = figure.querySelector("figcaption");
+      if (camCaption) camCaption.textContent = "Heatmap";
+      heatmap.alt = `Occlusion heatmap for ${disc.level}`;
+      button.textContent = "Show Heatmap";
+      let ready = false;
+
+
+      function showHeatmap(visible) {
+        cropImage.src = visible ? modelInputSrc : disc.crop_src;
+        if (cropCaption) {
+          cropCaption.textContent = visible ? "Disc crop at model input size" : originalCaption;
+        }
+        figure.hidden = !visible;
+        card.classList.toggle("showing-cam", visible);
+        button.setAttribute("aria-expanded", String(visible));
+        button.textContent = visible ? "Hide Heatmap" : "Show Heatmap";
+      }
+
+
+      button.addEventListener("click", async () => {
+        if (selecting || analyzing || activeCam) return;
+
+
+        if (ready) {
+          showHeatmap(figure.hidden);
+          return;
+        }
+
+
+        activeCam = true;
+        updateControls();
+        button.textContent = "Generating Heatmap…";
+        setStatus(status, `Generating the heatmap for ${disc.level}.`);
+
+
+        try {
+          const cropResponse = await fetch(disc.crop_src);
+          if (!cropResponse.ok) throw new Error("Could not read the disc crop.");
+
+
+          const data = await postImage("/occlusion", await cropResponse.blob(), "disc.png");
+
+
+          if (data.occlusion_src && data.model_input_src) {
+            modelInputSrc = data.model_input_src;
+            heatmap.src = data.occlusion_src;
+            ready = true;
+            showHeatmap(true);
+            setStatus(status, "");
+          } else {
+            setStatus(status, data.message || "No heatmap was returned.");
+          }
+        } catch (error) {
+          setStatus(status, error.message, true);
+        } finally {
+          activeCam = false;
+          if (!ready) button.textContent = "Show Heatmap";
+          updateControls();
+        }
+      });
+
+
+      grid.appendChild(card);
+    }
+
+
+    function renderResults(data) {
+      get("annotated-mri").src = data.annotated_mri_src;
+      get("lumbar-figure").hidden = !data.lumbar_crop_src;
+      if (data.lumbar_crop_src) get("lumbar-crop").src = data.lumbar_crop_src;
+
+
+      const count = data.discs.length;
+      get("disc-count").textContent = `${count} ${count === 1 ? "disc" : "discs"} analyzed`;
+
+
+      const levels = data.flagged_levels || [];
+      get("summary").textContent = levels.length
+        ? "Flagged for possible herniation by the model"
+        : "The model flagged none of the analyzed discs.";
+
+
+      const list = get("flagged-list");
+      list.replaceChildren();
+      list.hidden = !levels.length;
+      for (const level of levels) {
+        const item = document.createElement("li");
+        item.className = "chip flagged";
+        item.textContent = level;
+        list.appendChild(item);
+      }
+
+
+      grid.replaceChildren();
+      data.discs.forEach(renderDisc);
+      results.hidden = false;
+    }
+
+
+    drop.addEventListener("click", () => picker.click());
+    picker.addEventListener("change", () => {
+      selectImage(picker.files[0]);
+      picker.value = "";
+    });
+
+
+    drop.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      if (!drop.disabled) drop.classList.add("dragging");
+    });
+    drop.addEventListener("dragleave", () => drop.classList.remove("dragging"));
+    drop.addEventListener("drop", (event) => {
+      event.preventDefault();
+      drop.classList.remove("dragging");
+      selectImage(event.dataTransfer.files[0]);
+    });
+
+
+    get("upload-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!selectedFile || selecting || analyzing || activeCam) return;
+
+
+      analyzing = true;
+      updateControls();
+      results.hidden = true;
+      grid.replaceChildren();
+      analyze.textContent = "Analyzing MRI…";
+      setStatus(uploadStatus, "Checking the lumbar region and analyzing detected discs…");
+
+
+      try {
+        const data = await postImage("/predict", selectedFile, selectedFile.name);
+        renderResults(data);
+        setStatus(uploadStatus, "Analysis complete. Results are below.");
+      } catch (error) {
+        setStatus(uploadStatus, error.message, true);
+      } finally {
+        analyzing = false;
+        analyze.textContent = "Analyze MRI";
+        updateControls();
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+

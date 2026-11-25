@@ -1,0 +1,6 @@
+Flask
+ultralytics
+tensorflow
+numpy
+Pillow
+matplotlib
